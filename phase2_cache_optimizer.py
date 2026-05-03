@@ -25,12 +25,12 @@ def cache_lookup(signature):
     data = redis_client.get(signature)
     return json.loads(data) if data else None
 
-def cache_store(signature, best_order, exec_time):
+def cache_store(signature, best_order, exec_time,expire=60):
     redis_client.set(signature, json.dumps({
         "best_join_order": best_order,
         "mean_exec_time": exec_time,
         "source": "phase1_oracle"
-    }))
+    }), ex=expire)
 
 def phase2_optimize_query(sql_query, conn):
     signature = build_query_signature(sql_query)
@@ -62,27 +62,4 @@ def phase2_optimize_query(sql_query, conn):
     rewritten = rewrite_query_with_order(sql_query, best_order)
     return rewritten, best_order, best_time
 
-"""if __name__ == "__main__":
-    conn = psycopg2.connect(
-        dbname="tpch",
-        user="postgres",
-        password="2303",
-        host="localhost",
-        port=5432
-    )
 
-    sql_query = 
-    SELECT c.c_custkey, o.o_orderkey
-    FROM customer c
-    JOIN orders o ON c.c_custkey = o.o_custkey
-    JOIN lineitem l ON l.l_orderkey = o.o_orderkey;
-    
-
-    rewritten_sql, order, time_ms = phase2_optimize_query(sql_query, conn)
-
-    print("\nFINAL PHASE-2 RESULT")
-    print("Join Order:", order)
-    print("Mean Exec Time:", time_ms)
-    print(rewritten_sql)
-
-    conn.close()"""

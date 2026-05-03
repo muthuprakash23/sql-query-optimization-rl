@@ -291,37 +291,3 @@ def optimize_query_once(original_query, conn, query_name="query", runs_per_perm=
     return summary
 
 
-"""def run_folder_or_file(folder_or_file, db_params=None, runs_per_perm=RUNS_PER_PERM, max_perms=MAX_PERMS):
-    if db_params is None:
-        db_params = dict(dbname=DB_NAME, user=DB_USER, password=DB_PASS, host=DB_HOST, port=DB_PORT)
-
-    conn = psycopg2.connect(**db_params)
-
-
-    p = Path(folder_or_file)
-    files = []
-    if p.is_dir():
-        files = sorted([str(x) for x in p.glob("*.sql")])
-    elif p.is_file():
-        files = [str(p)]
-    else:
-        raise ValueError("Path not found: " + folder_or_file)
-
-    for filepath in files:
-        query_name = Path(filepath).stem
-        with open(filepath, "r", encoding="utf-8") as f:
-            sql = f.read()
-        print(f"\n=== Running optimization for {query_name} ===")
-        try:
-            summary = optimize_query_once(sql, conn, query_name=query_name, runs_per_perm=runs_per_perm, max_perms=max_perms, out_dir=OUT_DIR)
-            print(f"Summary for {query_name}: best={summary['best'] and summary['best']['perm_id']} mean_ms={summary['best'] and summary['best']['mean_ms']}")
-        except Exception as e:
-            print(f"Failed to optimize {query_name}: {e}")
-
-    conn.close()
-    print("All done. Results in", OUT_DIR)
-
-
-if __name__ == "__main__":
-    run_folder_or_file(QUERY_FOLDER, runs_per_perm=RUNS_PER_PERM, max_perms=MAX_PERMS)"""
-

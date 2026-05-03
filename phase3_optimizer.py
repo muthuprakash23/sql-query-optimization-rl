@@ -13,52 +13,14 @@ from phase3_bandit import JoinOrderBandit
 
 bandit = JoinOrderBandit(epsilon=0.3)
 
-"""def get_valid_join_orders(sql_query):
-    tables = extract_tables(sql_query)
-    table_aliases, join_conditions = extract_tables_and_joins(sql_query)
-
-    valid_orders = []
-    for order in generate_join_orders(tables):
-        if build_from_join_clause_safe(order, table_aliases, join_conditions):
-            valid_orders.append(order)
-
-    return valid_orders
-
-
-def phase3_optimize(sql_query, conn):
-    signature = build_query_signature(sql_query)
-
-    cached = cache_lookup(signature)
-    if cached:
-        print("CACHE HIT (Phase-2)")
-        return rewrite_query_with_order(
-            sql_query, cached["best_join_order"]
-        )
-
-    print("CACHE MISS → Phase-3 Bandit")
-
-    valid_orders = get_valid_join_orders(sql_query)
-    chosen_order = bandit.select(signature, valid_orders)
-
-    rewritten = rewrite_query_with_order(sql_query, chosen_order)
-
-    cur = conn.cursor()
-    exec_time, _ = run_explain_and_get_time(cur, rewritten)
-    cur.close()
-
-    bandit.update(signature, chosen_order, exec_time)
-    cache_store(signature, chosen_order, exec_time)
-
-    return rewritten"""
-
 K_TRIALS = 10
 EPSILON = 0.3
-
 
 bandit = JoinOrderBandit(epsilon=EPSILON)
 
 def measure_mean_exec_time(cur, sql, runs=5):
     times = []
+    cur.execute("SET join_collapse_limit = 1")
     for _ in range(runs):
         t, _ = run_explain_and_get_time(cur, sql)
         times.append(t)
@@ -80,7 +42,6 @@ def get_valid_join_orders(sql_query):
 def phase3_optimize(sql_query, conn):
     signature = build_query_signature(sql_query)
 
-    # ---- Phase-2 Cache ----
     cached = cache_lookup(signature)
     if cached:
         print("CACHE HIT (Phase-2)")
@@ -126,33 +87,16 @@ conn = psycopg2.connect(
     port=5432
 )
 
-sql = """
-SELECT
-    c.c_custkey,
-    c.c_name,
-    o.o_orderkey,
-    o.o_orderdate,
-    SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue
-FROM lineitem l
-JOIN orders o ON o.o_orderkey = l.l_orderkey
-JOIN supplier s ON l.l_suppkey = s.s_suppkey
-JOIN nation n ON s.s_nationkey = n.n_nationkey
-JOIN customer c ON c.c_custkey = o.o_custkey
-WHERE n.n_name = 'GERMANY'
-  AND o.o_orderdate >= DATE '1995-01-01'
-GROUP BY
-    c.c_custkey,
-    c.c_name,
-    o.o_orderkey,
-    o.o_orderdate;
-"""
+print("Enter your SQL query (end with a line containing only ';'):")
+lines = []
+while True:
+    line = input()
+    if line.strip() == ";":
+        break
+    lines.append(line)
+sql = "\n".join(lines)
 
-#print("\n PHASE 3: FIRST RUN")
 optimized_sql = phase3_optimize(sql, conn)
 print(optimized_sql)
-
-"""print("\n PHASE 3: SECOND RUN")
-optimized_sql = phase3_optimize(sql, conn)
-print(optimized_sql)"""
 
 conn.close()
